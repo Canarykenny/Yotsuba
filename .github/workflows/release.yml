@@ -1,0 +1,55 @@
+name: Build and publish Yotsuba release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/yotsuba-v0.2.0.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0
+          name: Yotsuba v0.2.0
+          body: |
+            First live-reader preview of Yotsuba.
+
+            - Live 4chan board directory and thread catalogs
+            - Thread reader and image thumbnails
+            - Board search and refresh
+            - Local thread bookmarks
+
+            Minimum Android version: 8.0 (API 26).
+            This is a debug APK. Posting and CAPTCHA are not implemented.
+          files: app/build/outputs/apk/debug/yotsuba-v0.2.0.apk
+          fail_on_unmatched_files: true
+          make_latest: true
